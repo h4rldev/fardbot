@@ -53,6 +53,11 @@ public sealed class H4ipRepository : IDisposable
                 Count INTEGER NOT NULL,
                 PRIMARY KEY (UserId, ItemType, ItemName)
             );
+            CREATE TABLE IF NOT EXISTS Announced (
+                Kind TEXT NOT NULL,
+                Key TEXT NOT NULL COLLATE NOCASE,
+                PRIMARY KEY (Kind, Key)
+            );
             """;
         cmd.ExecuteNonQuery();
 
@@ -129,6 +134,55 @@ public sealed class H4ipRepository : IDisposable
             insert.Parameters.AddWithValue("$notes", notes ?? string.Empty);
             insert.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             insert.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// Marks existing library items as already announced.
+    /// </summary>
+    /// <param name="kind">The announcement kind.</param>
+    /// <param name="keys">The item keys.</param>
+    public void SeedAnnounced(string kind, IEnumerable<string> keys)
+    {
+        lock (_lock)
+        {
+            using var transaction = _connection.BeginTransaction();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = transaction;
+            cmd.CommandText = "INSERT OR IGNORE INTO Announced (Kind, Key) VALUES ($kind, $key)";
+            var kindParam = cmd.Parameters.Add("$kind", SqliteType.Text);
+            var keyParam = cmd.Parameters.Add("$key", SqliteType.Text);
+            kindParam.Value = kind;
+            foreach (var key in keys)
+            {
+                if (string.IsNullOrWhiteSpace(key))
+                {
+                    continue;
+                }
+
+                keyParam.Value = key;
+                cmd.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>
+    /// Records an announcement, returning true the first time this item is seen.
+    /// </summary>
+    /// <param name="kind">The announcement kind.</param>
+    /// <param name="key">The item key.</param>
+    /// <returns>True if the item was not announced before.</returns>
+    public bool TryAnnounce(string kind, string key)
+    {
+        lock (_lock)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "INSERT OR IGNORE INTO Announced (Kind, Key) VALUES ($kind, $key)";
+            cmd.Parameters.AddWithValue("$kind", kind);
+            cmd.Parameters.AddWithValue("$key", key);
+            return cmd.ExecuteNonQuery() > 0;
         }
     }
 

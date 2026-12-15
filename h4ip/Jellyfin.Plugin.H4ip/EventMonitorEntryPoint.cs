@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
@@ -30,7 +31,6 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     private readonly H4ipRepository _repository;
     private readonly IUserManager _userManager;
     private readonly IUserDataManager _userDataManager;
-    private readonly HashSet<Guid> _existingItemIds = new();
     private readonly Channel<object> _eventQueue = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _cts = new();
     private Task _drainerTask = Task.CompletedTask;
@@ -68,11 +68,20 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     {
         try
         {
-            _existingItemIds.UnionWith(_libraryManager.GetItemIds(new InternalItemsQuery
-            {
-                IncludeItemTypes = new[] { BaseItemKind.Audio, BaseItemKind.MusicArtist },
-                Recursive = true,
-            }));
+            _repository.SeedAnnounced(
+                "track",
+                _libraryManager.GetItemIds(new InternalItemsQuery
+                {
+                    IncludeItemTypes = new[] { BaseItemKind.Audio },
+                    Recursive = true,
+                }).Select(id => id.ToString("N")));
+            _repository.SeedAnnounced(
+                "artist",
+                _libraryManager.GetItemList(new InternalItemsQuery
+                {
+                    IncludeItemTypes = new[] { BaseItemKind.MusicArtist },
+                    Recursive = true,
+                }).Select(item => item.Name));
         }
         catch (Exception ex)
         {
@@ -136,22 +145,14 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     /// <param name="e">The event arguments.</param>
     private void OnItemAdded(object? sender, ItemChangeEventArgs e)
     {
-        if (_existingItemIds.Contains(e.Item.Id))
-        {
-            return;
-        }
-
         if (e.Item is MusicArtist artist)
         {
-            _existingItemIds.Add(artist.Id);
-            _logger.LogInformation("New artist added: {Artist}", artist.Name);
-            PostEvent(new { kind = "artist_added", artist = artist.Name, itemId = artist.Id.ToString("N") });
+            AnnounceArtist(artist);
             return;
         }
 
         if (e.Item is Audio audio)
         {
-            _existingItemIds.Add(audio.Id);
             AnnounceTrack(audio);
         }
     }
@@ -163,13 +164,10 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     /// <param name="e">The event arguments.</param>
     private void OnItemUpdated(object? sender, ItemChangeEventArgs e)
     {
-        if (e.Item is not Audio audio || _existingItemIds.Contains(audio.Id))
+        if (e.Item is Audio audio)
         {
-            return;
+            AnnounceTrack(audio);
         }
-
-        _existingItemIds.Add(audio.Id);
-        AnnounceTrack(audio);
     }
 
     /// <summary>
@@ -205,13 +203,28 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Announces a track.
+    /// Announces a new artist once.
+    /// </summary>
+    /// <param name="artist">The artist item.</param>
+    private void AnnounceArtist(MusicArtist artist)
+    {
+        if (string.IsNullOrWhiteSpace(artist.Name) || !_repository.TryAnnounce("artist", artist.Name))
+        {
+            return;
+        }
+
+        _logger.LogInformation("New artist added: {Artist}", artist.Name);
+        PostEvent(new { kind = "artist_added", artist = artist.Name, itemId = artist.Id.ToString("N") });
+    }
+
+    /// <summary>
+    /// Announces a track once metadata is available.
     /// </summary>
     /// <param name="audio">The audio item.</param>
     private void AnnounceTrack(Audio audio)
     {
         var artist = GetArtistName(audio);
-        if (string.IsNullOrEmpty(artist))
+        if (string.IsNullOrEmpty(artist) || !_repository.TryAnnounce("track", audio.Id.ToString("N")))
         {
             return;
         }
