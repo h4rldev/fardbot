@@ -100,7 +100,6 @@ async fn main() {
         serenity::Http::new(&token),
         Arc::clone(&channel),
         secret,
-        jellyfin_url,
         jellyfin_public_url,
         api_key,
     ));

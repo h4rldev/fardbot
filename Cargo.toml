@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-anyhow = "1.0.75"
 poise = { version = "0.6.1", features = ["cache"] }
 tokio = { version = "1.32.0", features = ["io-util", "net", "rt-multi-thread", "signal"] }
 reqwest = { version = "0.13.4", features = ["json", "query"] }

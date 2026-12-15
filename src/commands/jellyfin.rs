@@ -459,11 +459,8 @@ pub async fn suggest(
     )
     .await?;
 
-    let msg = if notes.is_some() {
-        format!(
-            "**{artist}** was added to the queue, with notes:\n`{}`",
-            notes.unwrap()
-        )
+    let msg = if let Some(notes) = notes {
+        format!("**{artist}** was added to the queue, with notes:\n`{notes}`")
     } else {
         format!("**{artist}** was added to the queue.")
     };

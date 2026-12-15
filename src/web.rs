@@ -15,7 +15,6 @@ struct WebState {
     http: Http,
     channel: Arc<Mutex<Option<ChannelId>>>,
     secret: String,
-    jellyfin_url: String,
     jellyfin_public_url: String,
     api_key: String,
 }
@@ -132,7 +131,6 @@ pub async fn serve(
     http: Http,
     channel: Arc<Mutex<Option<ChannelId>>>,
     secret: String,
-    jellyfin_url: String,
     jellyfin_public_url: String,
     api_key: String,
 ) {
@@ -142,7 +140,6 @@ pub async fn serve(
             http,
             channel,
             secret,
-            jellyfin_url,
             jellyfin_public_url,
             api_key,
         }));
