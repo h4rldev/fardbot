@@ -82,9 +82,9 @@ pub type Context<'a> = poise::Context<'a, Data, Error>;
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().expect(".env file not found");
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init();
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn,h4bot=info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 
     let secret = std::env::var("PLUGIN_SECRET").expect("missing PLUGIN_SECRET");
     let jellyfin_url = std::env::var("JELLYFIN_URL").expect("missing JELLYFIN_URL");

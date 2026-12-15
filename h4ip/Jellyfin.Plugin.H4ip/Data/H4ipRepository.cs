@@ -5,7 +5,6 @@ using System.IO;
 using System.Threading;
 using MediaBrowser.Common.Configuration;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.H4ip.Data;
 
@@ -15,7 +14,6 @@ namespace Jellyfin.Plugin.H4ip.Data;
 public sealed class H4ipRepository : IDisposable
 {
     private readonly string _dbPath;
-    private readonly ILogger<H4ipRepository> _logger;
     private readonly object _lock = new();
     private SqliteConnection _connection;
 
@@ -23,10 +21,8 @@ public sealed class H4ipRepository : IDisposable
     /// Initializes a new instance of the <see cref="H4ipRepository"/> class.
     /// </summary>
     /// <param name="applicationPaths">Application paths.</param>
-    /// <param name="logger">Logger.</param>
-    public H4ipRepository(IApplicationPaths applicationPaths, ILogger<H4ipRepository> logger)
+    public H4ipRepository(IApplicationPaths applicationPaths)
     {
-        _logger = logger;
         _dbPath = Path.Combine(applicationPaths.DataPath, "h4ip.db");
         _connection = new SqliteConnection($"Data Source={_dbPath}");
         _connection.Open();
@@ -137,7 +133,7 @@ public sealed class H4ipRepository : IDisposable
     }
 
     /// <summary>
-    /// Seeds a play count onl if the row doesn't exist yet, aka "idempotent".
+    /// Seeds a play count, overwriting any existing value for the same user and item.
     /// </summary>
     /// <param name="userId">The user ID.</param>
     /// <param name="itemType">The item type.</param>

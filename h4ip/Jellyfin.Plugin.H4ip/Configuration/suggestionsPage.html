@@ -14,6 +14,7 @@
             <div class="content-primary">
                 <h2>Suggested Artists</h2>
                 <p><a is="emby-linkbutton" class="button-link" href="#/configurationpage?name=h4ip">Plugin settings</a></p>
+                <p id="suggestionStatus" class="fieldDescription"></p>
                 <div id="suggestionList" class="paperList"></div>
             </div>
         </div>
@@ -26,14 +27,37 @@
                 });
             }
 
+            function setSuggestionStatus(message) {
+                document.querySelector('#suggestionStatus').textContent = message || '';
+            }
+
+            function errorText(error) {
+                if (error && error.message) {
+                    return error.message;
+                }
+                if (error && error.status) {
+                    return 'HTTP ' + error.status;
+                }
+                return 'request failed';
+            }
+
             function renderSuggestions(items) {
                 const list = document.querySelector('#suggestionList');
                 list.innerHTML = '';
+                if (!Array.isArray(items)) {
+                    setSuggestionStatus('Unexpected response from server.');
+                    return;
+                }
                 if (!items.length) {
                     list.innerHTML = '<p class="sectionDescription">No pending suggestions.</p>';
                     return;
                 }
                 items.forEach(function (item) {
+                    const artist = item.Artist ?? item.artist;
+                    const addedAt = item.AddedAt ?? item.addedAt;
+                    const itemNotes = item.Notes ?? item.notes ?? '';
+                    const itemCount = item.Count ?? item.count ?? 1;
+
                     const div = document.createElement('div');
                     div.className = 'listItem listItem-border';
 
@@ -41,18 +65,18 @@
                     body.className = 'listItemBody';
 
                     const name = document.createElement('h3');
-                    name.textContent = item.Artist;
+                    name.textContent = artist;
 
                     const meta = document.createElement('div');
                     meta.className = 'secondary';
-                    const count = item.Count > 1 ? ' · ' + item.Count + '× suggested' : '';
-                    meta.textContent = 'Suggested ' + new Date(item.AddedAt).toLocaleString() + count;
+                    const count = itemCount > 1 ? ' (' + itemCount + ' times)' : '';
+                    meta.textContent = 'Suggested ' + new Date(addedAt).toLocaleString() + count;
 
                     const notes = document.createElement('textarea');
                     notes.className = 'suggestion-notes';
                     notes.rows = 2;
                     notes.placeholder = 'Notes';
-                    notes.value = item.Notes || '';
+                    notes.value = itemNotes;
 
                     const save = document.createElement('button');
                     save.type = 'button';
@@ -60,12 +84,12 @@
                     save.className = 'raised button-submit emby-button suggestion-action';
                     save.textContent = 'Save notes';
                     save.addEventListener('click', function () {
-                        ApiClient.fetch({
-                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(item.Artist) + '/notes'),
+                        updateSuggestion(ApiClient.fetch({
+                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(artist) + '/notes'),
                             type: 'PUT',
                             data: JSON.stringify({ notes: notes.value }),
                             contentType: 'application/json'
-                        }).then(loadSuggestions).then(renderSuggestions);
+                        }));
                     });
 
                     const done = document.createElement('button');
@@ -74,10 +98,10 @@
                     done.className = 'raised button-submit emby-button suggestion-action';
                     done.textContent = 'Done';
                     done.addEventListener('click', function () {
-                        ApiClient.fetch({
-                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(item.Artist)),
+                        updateSuggestion(ApiClient.fetch({
+                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(artist)),
                             type: 'DELETE'
-                        }).then(loadSuggestions).then(renderSuggestions);
+                        }));
                     });
 
                     const skip = document.createElement('button');
@@ -86,10 +110,10 @@
                     skip.className = 'raised emby-button suggestion-action';
                     skip.textContent = 'Skip';
                     skip.addEventListener('click', function () {
-                        ApiClient.fetch({
-                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(item.Artist) + '/skip'),
+                        updateSuggestion(ApiClient.fetch({
+                            url: ApiClient.getUrl('h4ip/suggestions/' + encodeURIComponent(artist) + '/skip'),
                             type: 'DELETE'
-                        }).then(loadSuggestions).then(renderSuggestions);
+                        }));
                     });
 
                     body.appendChild(name);
@@ -103,10 +127,30 @@
                 });
             }
 
+            function refreshSuggestions() {
+                setSuggestionStatus('');
+                return loadSuggestions()
+                    .then(renderSuggestions)
+                    .catch(function (error) {
+                        document.querySelector('#suggestionList').innerHTML = '';
+                        setSuggestionStatus('Failed to load suggestions: ' + errorText(error) + '. Make sure you are signed in as an administrator.');
+                    });
+            }
+
+            function updateSuggestion(request) {
+                setSuggestionStatus('');
+                return request
+                    .then(loadSuggestions)
+                    .then(renderSuggestions)
+                    .catch(function (error) {
+                        setSuggestionStatus('Failed to update suggestion: ' + errorText(error));
+                    });
+            }
+
             document.querySelector('#H4ipSuggestionsPage')
                 .addEventListener('pageshow', function () {
                     Dashboard.showLoadingMsg();
-                    loadSuggestions().then(renderSuggestions).then(function () {
+                    refreshSuggestions().then(function () {
                         Dashboard.hideLoadingMsg();
                     });
                 });

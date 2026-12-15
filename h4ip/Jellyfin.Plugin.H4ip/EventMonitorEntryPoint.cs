@@ -130,7 +130,7 @@ public sealed class EventMonitorEntryPoint : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Adds an artist, or Announces a track on ItemAdded.
+    /// Announces a new artist or track on ItemAdded.
     /// </summary>
     /// <param name="sender">The sender.</param>
     /// <param name="e">The event arguments.</param>

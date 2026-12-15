@@ -3,7 +3,6 @@ using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.H4ip;
 
@@ -18,7 +17,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<EventMonitorEntryPoint>();
         serviceCollection.AddHttpClient();
         serviceCollection.AddSingleton(sp => new H4ipRepository(
-            sp.GetRequiredService<IApplicationPaths>(),
-            sp.GetRequiredService<ILoggerFactory>().CreateLogger<H4ipRepository>()));
+            sp.GetRequiredService<IApplicationPaths>()));
     }
 }

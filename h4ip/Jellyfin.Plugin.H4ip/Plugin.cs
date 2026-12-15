@@ -40,7 +40,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public IEnumerable<PluginPageInfo> GetPages()
     {
         return
-            [
+        [
             new PluginPageInfo
             {
                 Name = Name,
@@ -53,8 +53,8 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 DisplayName = "Suggestions",
                 EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.suggestionsPage.html", GetType().Namespace),
                 EnableInMainMenu = true,
-                MenuIcon = "queue_music"
+                MenuIcon = "queue_music",
             }
-            ];
+        ];
     }
 }
