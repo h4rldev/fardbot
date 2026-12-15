@@ -1,0 +1,20 @@
+[
+    {
+        "guid": "d8785d47-e35e-434c-b8ad-2612e1ca87b7",
+        "name": "h4ip",
+        "description": "A small Jellyfin plugin that integrates with h4bot/fardbot for artist suggestions, crowns and top listeners.\n",
+        "overview": "h4bot/fardbot Integration plugin (h4ip): Artist suggestions, crowns and top listeners.",
+        "owner": "h4rl",
+        "category": "General",
+        "versions": [
+            {
+                "version": "1.1.0.34",
+                "changelog": "First release.\n",
+                "targetAbi": "12.4.0.0",
+                "sourceUrl": "https://raw.githubusercontent.com/h4rldev/fardbot/manifest-release/h4ip/h4ip_1.1.0.34.zip",
+                "checksum": "337a8455d8c191601787d85f5797bab1",
+                "timestamp": "2026-12-15T02:33:33Z"
+            }
+        ]
+    }
+]
