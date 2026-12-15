@@ -20,6 +20,10 @@ static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
 
 static JELLYFIN_URL: LazyLock<String> =
     LazyLock::new(|| std::env::var("JELLYFIN_URL").expect("missing JELLYFIN_URL"));
+static JELLYFIN_PUBLIC_URL: LazyLock<String> = LazyLock::new(|| {
+    std::env::var("JELLYFIN_PUBLIC_URL")
+        .unwrap_or_else(|_| std::env::var("JELLYFIN_URL").expect("missing JELLYFIN_URL"))
+});
 static JELLYFIN_API_KEY: LazyLock<String> =
     LazyLock::new(|| std::env::var("JELLYFIN_API_KEY").expect("missing JELLYFIN_API_KEY"));
 
@@ -202,7 +206,7 @@ fn search_type(kind: &ItemKind) -> &'static str {
 fn thumbnail_url(item_id: &str) -> String {
     format!(
         "{}/Items/{}/Images/Primary?maxWidth=200&ApiKey={}",
-        JELLYFIN_URL.as_str(),
+        JELLYFIN_PUBLIC_URL.as_str().trim_end_matches('/'),
         item_id,
         JELLYFIN_API_KEY.as_str()
     )
@@ -518,7 +522,10 @@ struct SetupModal {
 /// Links your Discord account to your Jellyfin user ID.
 #[poise::command(slash_command, category = "Jellyfin")]
 pub async fn setup(ctx: Context<'_>) -> Result<(), Error> {
-    let profile_url = &format!("{}/web/#/mypreferencesmenu", JELLYFIN_URL.as_str());
+    let profile_url = &format!(
+        "{}/web/#/mypreferencesmenu",
+        JELLYFIN_PUBLIC_URL.as_str().trim_end_matches('/')
+    );
 
     ctx.send(
         poise::CreateReply::default()

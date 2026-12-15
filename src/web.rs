@@ -16,6 +16,7 @@ struct WebState {
     channel: Arc<Mutex<Option<ChannelId>>>,
     secret: String,
     jellyfin_url: String,
+    jellyfin_public_url: String,
     api_key: String,
 }
 
@@ -113,7 +114,9 @@ async fn broadcast_event(
     if let Some(item_id) = event.item_id {
         let url = format!(
             "{}/Items/{}/Images/Primary?maxWidth=200&ApiKey={}",
-            state.jellyfin_url, item_id, state.api_key
+            state.jellyfin_public_url.trim_end_matches('/'),
+            item_id,
+            state.api_key
         );
         embed = embed.thumbnail(url);
     }
@@ -130,6 +133,7 @@ pub async fn serve(
     channel: Arc<Mutex<Option<ChannelId>>>,
     secret: String,
     jellyfin_url: String,
+    jellyfin_public_url: String,
     api_key: String,
 ) {
     let app = Router::new()
@@ -139,6 +143,7 @@ pub async fn serve(
             channel,
             secret,
             jellyfin_url,
+            jellyfin_public_url,
             api_key,
         }));
 

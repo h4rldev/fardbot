@@ -88,6 +88,8 @@ async fn main() {
 
     let secret = std::env::var("PLUGIN_SECRET").expect("missing PLUGIN_SECRET");
     let jellyfin_url = std::env::var("JELLYFIN_URL").expect("missing JELLYFIN_URL");
+    let jellyfin_public_url =
+        std::env::var("JELLYFIN_PUBLIC_URL").unwrap_or_else(|_| jellyfin_url.clone());
     let api_key = std::env::var("JELLYFIN_API_KEY").expect("missing JELLYFIN_API_KEY");
 
     let token = std::env::var("BOT_TOKEN").expect("missing DISCORD_TOKEN");
@@ -99,6 +101,7 @@ async fn main() {
         Arc::clone(&channel),
         secret,
         jellyfin_url,
+        jellyfin_public_url,
         api_key,
     ));
 
